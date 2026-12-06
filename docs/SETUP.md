@@ -68,7 +68,11 @@ Now edit `docker/.env`:
 - **`LLM_API_KEY`** — leave blank. The OpenRouter key goes into n8n directly as a credential (Phase 4),
   not into this compose stack.
 - **`SEARXNG_URL`** — leave as the default (`http://searxng:8080`) unless you change the `searxng`
-  service name in `docker-compose.yml`.
+  service name in `docker-compose.yml`. If another container on n8n's network answers to `searxng`, use
+  `http://pebble-searxng:8080` (an alias this compose file adds).
+- **`SEARXNG_CONTACT_URL`** — a contact for Wikimedia's user-agent policy, as a `mailto:` or a web form.
+  Required: SearXNG 2026.11.12 and later won't load Wikipedia, Wikidata or OpenStreetMap without one, and
+  `docker compose` refuses to start `searxng` while it is unset.
 - **`VAULT_MIRROR_DATA_PATH`** / **`VAULT_MIRROR_PATH`** — pick two absolute host directories (e.g.
   `/data/vault-mirror/data` and `/data/vault-mirror/vault`). They'll be created if they don't exist.
 - **`N8N_NETWORK_NAME`** — the Docker network your *existing* n8n container is already on. Find it with:
@@ -95,7 +99,7 @@ vault's E2EE passphrase once, which is why this can't be automated into `docker-
 ```bash
 # Build the CLI image (also happens automatically on first `docker compose up`, but building it once
 # here lets you run the one-off bootstrap commands below directly)
-docker build -f src/apps/cli/Dockerfile -t livesync-cli https://github.com/vrtmrz/obsidian-livesync.git#1.0.44-cli
+docker build -f src/apps/cli/Dockerfile -t livesync-cli https://github.com/vrtmrz/obsidian-livesync.git#1.0.54-cli
 
 DATA_DIR=<same as VAULT_MIRROR_DATA_PATH in docker/.env>
 VAULT_DIR=<same as VAULT_MIRROR_PATH in docker/.env>
@@ -135,16 +139,18 @@ goes wrong here.
 
 ```bash
 cd docker
-docker compose up -d --build
+docker compose up -d
 ```
 
-This starts `livesync-cli` (in continuous `daemon` mode — picks up from the one-shot bootstrap above),
-`searxng`, `mcp-obsidian`, and `mcp-searxng`, building `mcp-obsidian`/`mcp-searxng` from source.
+This starts `livesync-cli` (in continuous `daemon` mode — picks up from the one-shot bootstrap above, and
+builds the CLI image from the pinned upstream tag), `searxng`, `mcp-obsidian`, and `mcp-searxng`.
+`mcp-obsidian` and `mcp-searxng` come from GHCR: `.github/workflows/docker-publish.yml` publishes them on
+every change to `main`, and `pull_policy: always` fetches the newest on each `up`.
 
-**Prefer not building locally?** `mcp-obsidian` and `mcp-searxng` are also published to GHCR on every
-change (see `.github/workflows/docker-publish.yml`) — `docker compose pull && docker compose up -d`
-uses those pre-built images instead, skipping the build step entirely. `--build` always takes priority
-over a pulled image if you use both, so switching back and forth is safe. Either way, both images read
+**Want to build them locally?** (a fork, or testing a Dockerfile change) Add the override file:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. The base file has no
+`build:` on purpose: a local build would be tagged with the same name as the published image, so what runs
+could silently differ from what CI published. Both images read
 their config from environment variables at runtime (`MCP_PORT` on both; `VAULT_NAME`/`VAULT_MOUNT` on
 `mcp-obsidian`) — see each Dockerfile's comments, or [Reconfiguring things
 later](#reconfiguring-things-later) generally.
@@ -307,8 +313,8 @@ running — check n8n's Executions list for the run.
 > This repo's `docker/mcp-obsidian/Dockerfile` already includes a background fix (a small `inotifywait`
 > watcher that loosens new files to `644` the instant they're written) — see
 > [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md#manual-watch-inbox-trigger-permission-fix) for the full story
-> if you're running an older `mcp-obsidian` image built before this fix landed (`docker compose up -d
-> --build mcp-obsidian` picks it up).
+> if you're running an older `mcp-obsidian` image built before this fix landed (`docker compose pull
+> mcp-obsidian && docker compose up -d mcp-obsidian` picks it up).
 
 ### Triggering it without a terminal
 
@@ -465,7 +471,7 @@ Notes** node's glob (folder name) or swap the Header Auth credential on the **Wa
 an n8n restart — see Phase 6.
 
 **Pulling an updated version of this repo** — `git pull`, then re-run any changed Dockerfile/compose
-steps (`docker compose up -d --build`, from `docker/`). If `n8n/workflows/pebble-index-research-agent.json`
+steps (`docker compose up -d`, from `docker/`; a new `livesync-cli` tag needs a rebuild, `docker compose up -d --build livesync-cli`). If `n8n/workflows/pebble-index-research-agent.json`
 changed, **don't blindly re-import it** if you've customized your live workflow (model, credential,
 system prompt) — re-importing silently overwrites all of that with whatever's in the file. See
 `docs/TROUBLESHOOTING.md` for the safer surgical-edit approach, or just manually re-apply the specific

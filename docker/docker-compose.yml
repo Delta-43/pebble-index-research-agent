@@ -34,9 +34,15 @@ services:
   # directory needs a pre-existing `.obsidian/` folder (Journal Sync doesn't replicate it, and
   # `obsidian-mcp` refuses a vault without one) — create it once on the host:
   # `mkdir -p "$VAULT_MIRROR_PATH/.obsidian"`.
+  #
+  # UPGRADING FROM A 1.0.44 OR OLDER STATE DIRECTORY: do not just run `docker compose up -d`. CLI 1.0.54
+  # refuses to start the daemon on legacy state (`[Legacy state] ... database and Vault owner is
+  # unknown`) and the container would restart in a loop. It needs one deliberate `fetch --force
+  # --write-settings` first, after a backup. Steps: docs/TROUBLESHOOTING.md, "livesync-cli 1.0.54".
+  # Nothing here runs it automatically, on purpose: it replaces the local database.
   livesync-cli:
     build:
-      context: https://github.com/vrtmrz/obsidian-livesync.git#1.0.44-cli
+      context: https://github.com/vrtmrz/obsidian-livesync.git#1.0.54-cli
       dockerfile: src/apps/cli/Dockerfile
     container_name: livesync-cli
     restart: unless-stopped
@@ -59,7 +65,7 @@ services:
   # docs/SETUP.md Phase 1) before first deploy.
   searxng:
     # Pinned to an exact release; Renovate opens a PR for each new one (see renovate.json).
-    image: docker.io/searxng/searxng:2026.11.2-cccbc9e15
+    image: docker.io/searxng/searxng:2026.12.6-410179429
     container_name: searxng
     restart: unless-stopped
     healthcheck:
@@ -68,8 +74,18 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    environment:
+      # Required since SearXNG 2026.11.12: Wikipedia, Wikidata and OpenStreetMap refuse to load
+      # without a contact (a mailto: or a web form), because Wikimedia's user-agent policy asks for
+      # one. Sets general.contact_url, so settings.yml needs no change. Set it in docker/.env.
+      SEARXNG_CONTACT_URL: ${SEARXNG_CONTACT_URL:?set SEARXNG_CONTACT_URL in docker/.env, for example mailto:you@example.com}
     networks:
-      - pebble-agent-internal
+      pebble-agent-internal:
+        # Optional, unique name for this instance. mcp-searxng also sits on n8n's network, where
+        # another container may answer to the name `searxng` (n8n's sandbox SearXNG did, while
+        # it ran). To rule out that clash, set SEARXNG_URL=http://pebble-searxng:8080 in docker/.env.
+        aliases:
+          - pebble-searxng
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
 
@@ -86,13 +102,16 @@ services:
   # (`mcp-obsidian:8801`); a host port adds zero functionality and only adds unauthenticated
   # read/write-the-vault exposure to the LAN (and possibly WAN, depending on router/firewall config).
   mcp-obsidian:
-    # Published on every push to main (see .github/workflows/docker-publish.yml) — `docker compose pull`
-    # fetches this pre-built image instead of building locally. `build:` stays too: `docker compose up
-    # -d --build` (the documented default, see docs/SETUP.md) always builds from source and tags the
-    # result with this same name, ignoring the published image entirely — nothing here changes that
-    # path. Runtime config: MCP_PORT, VAULT_NAME, VAULT_MOUNT env vars (see docker/mcp-obsidian/Dockerfile).
+    # The CI-published image is the single source of truth: .github/workflows/docker-publish.yml builds
+    # it from docker/mcp-obsidian/ on every push to main, and `pull_policy: always` makes
+    # `docker compose up -d` fetch the newest one. There is deliberately no `build:` here, because
+    # `up --build` would build locally and tag the result with this same name, so the running image
+    # could silently differ from the published one. To build from source (a fork, or testing a
+    # Dockerfile change), add the override file: `docker compose -f docker-compose.yml -f
+    # docker-compose.build.yml up -d --build`. Runtime config: MCP_PORT, VAULT_NAME, VAULT_MOUNT env
+    # vars (see docker/mcp-obsidian/Dockerfile).
     image: ghcr.io/delta-43/pebble-index-research-agent/mcp-obsidian:latest
-    build: ./mcp-obsidian
+    pull_policy: always
     container_name: mcp-obsidian
     restart: unless-stopped
     healthcheck:
@@ -118,10 +137,11 @@ services:
   # SECURITY: same reasoning as mcp-obsidian above — no host port, no auth needed; n8n reaches it via
   # Docker DNS (`mcp-searxng:8802`) on `n8n_internal`.
   mcp-searxng:
-    # Same pull-or-build story as mcp-obsidian above. Runtime config: MCP_PORT env var, plus
-    # SEARXNG_URL below (see docker/mcp-searxng/Dockerfile).
+    # Same source of truth as mcp-obsidian above (CI image, `docker-compose.build.yml` to build
+    # locally). Runtime config: MCP_PORT env var, plus SEARXNG_URL below (see
+    # docker/mcp-searxng/Dockerfile).
     image: ghcr.io/delta-43/pebble-index-research-agent/mcp-searxng:latest
-    build: ./mcp-searxng
+    pull_policy: always
     container_name: mcp-searxng
     restart: unless-stopped
     env_file: .env

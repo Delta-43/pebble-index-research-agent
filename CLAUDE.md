@@ -93,7 +93,9 @@ and the project API key is `HEALTHCHECKS_API_KEY` in `docker/.env`. None of thes
 `Pebble Research → Alerts` is the error workflow; `Pebble Research → Watchdog` runs every 6 hours;
 `scripts/pipeline-healthcheck.sh` runs from host cron every 15 minutes. Images and packages are pinned; Renovate opens update PRs. The n8n, MinIO and cloudflared
 compose files outside this repo (`~/.docker_configs/`) were pinned by hand with `.bak.<timestamp>`
-backups. SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`. Details in
+backups. SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`.
+
+**Stack update (2026-12-07)**: SearXNG 2026.12.6, `livesync-cli` 1.0.54-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, so the engine set is Yahoo, DuckDuckGo and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`. Details in
 `docs/TROUBLESHOOTING.md`.
 
 Track work via the project's todo list (ask the user for the current SQL-backed todo state, or check
