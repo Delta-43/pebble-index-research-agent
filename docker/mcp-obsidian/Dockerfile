@@ -13,7 +13,7 @@ RUN apt-get update \
 # renovate: datasource=pypi depName=mcp
 ARG MCP_VERSION=1.30.0
 # renovate: datasource=pypi depName=mcp-proxy
-ARG MCP_PROXY_VERSION=0.12.0
+ARG MCP_PROXY_VERSION=0.15.2
 RUN pip install --no-cache-dir --break-system-packages "mcp==${MCP_VERSION}" "mcp-proxy==${MCP_PROXY_VERSION}"
 
 # Installed at build time, not with `npx -y` at container start: a start then needs no npm registry
