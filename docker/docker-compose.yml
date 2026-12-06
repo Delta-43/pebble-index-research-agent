@@ -59,7 +59,7 @@ services:
   # docs/SETUP.md Phase 1) before first deploy.
   searxng:
     # Pinned to an exact release; Renovate opens a PR for each new one (see renovate.json).
-    image: docker.io/searxng/searxng:2026.11.2-cccbc9e15
+    image: docker.io/searxng/searxng:2026.11.2-cccbc9e15@sha256:892ed5710603e38f9dc201e6a0b2f3f14dbdb8108edcadac30e55b165c979fb7
     container_name: searxng
     restart: unless-stopped
     healthcheck:
