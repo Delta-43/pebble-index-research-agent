@@ -141,9 +141,41 @@ and a fresh install did not help, which is how we ruled out the passphrase.
   (`headless-vault-headless-app`) and keeps the old local database files.
 - `fetch` rewrites `livesync-settings.json` as `root`, mode `0600`. If host tools need to read it,
   `chown` it back to your user (keep `0600`, as it holds the S3 keys).
-- `docker-compose.yml` now pins the CLI build to the `1.0.44-cli` tag instead of building from the
+- `docker-compose.yml` pins the CLI build to a `-cli` tag (`1.0.44-cli` at the time; now `1.0.54-cli`) instead of building from the
   plugin repository's `main` branch. Keep the CLI and the plugins on the same version or close to it,
   and upgrade on purpose.
+
+### `livesync-cli` 1.0.54 (2026-12): one-time reconstruction, new chunker, new ignore syntax
+
+The Self-hosted LiveSync plugin on all three devices was updated first; the CLI follows the plugin.
+
+- **The daemon refuses to start on state written by 1.0.44.** CLI 1.0.54 stops with
+  `[Legacy state] <db>/.livesync/runtime/keyvalue-db.json: database and Vault owner is unknown. Command
+  'daemon' stopped before scanning, event replay, or synchronisation.` There is no automatic migration
+  (upstream `docs/design_docs/cli_database_continuity.md`, "Legacy state"). With `restart:
+  unless-stopped`, a plain `docker compose up -d` leaves the container restarting in a loop. Run one
+  explicit reconstruction, after a backup:
+  1. Stop the daemon and back up the vault mirror and the remote prefix (`cp -a` of
+     `VAULT_MIRROR_DATA_PATH`/`VAULT_MIRROR_PATH`, and a `mc mirror` of the bucket prefix).
+  2. `docker compose run --rm --no-deps livesync-cli --settings /data/livesync-settings.json --vault /vault fetch --force --write-settings`
+     The remote is the authority, since the phones and desktops write the notes: this **replaces the local
+     database** and keeps the old records on disk. `rebuild --force` is the opposite (the vault becomes the
+     authority and the **remote** is rewritten, which hits every other device), so don't use it here.
+  3. Start the daemon (`docker compose up -d livesync-cli`) and wait for it to report it is watching.
+  Fetch into the existing vault directory (see above). Upstream warns that files that differ from the
+  remote can stay and appear as conflict branches next to the fetched content; compare the vault with the
+  backup afterwards. `fetch` rewrites `livesync-settings.json` as `root` again (see above).
+  This is deliberately a manual step: nothing in `docker-compose.yml` runs it, because it replaces a database.
+- **1.0.52 changed chunk splitting** (the V3 Rabin-Karp splitter). Chunks that the old splitter cut
+  differently get new IDs, so the first sync after the upgrade can upload some notes' chunks again into the
+  remote shared with the other devices. That's extra traffic, not a conflict. This deployment's settings
+  already had `chunkSplitterVersion: v3-rabin-karp`.
+- **1.0.54 reads ignore files with `.gitignore` syntax** (`useIgnoreFiles`, `ignoreFiles`). This repo ships
+  no ignore file, and this deployment has `useIgnoreFiles: false`, so nothing changes here. If you turn it
+  on, a pattern like `.obsidian/{workspace,workspace-mobile}.json` no longer works: write one line per file.
+  `syncInternalFilesIgnorePatterns` and `syncIgnoreRegEx` are separate regex settings and are unaffected.
+- **1.0.47 needs Node 22.22 or newer** (the upstream Dockerfile brings its own) and 1.0.49 refuses plaintext
+  CouchDB content by default. This setup uses S3 Journal Sync with E2EE, so neither applies.
 
 ## MCP stdio→SSE bridging (`spike-mcp-bridge`)
 
@@ -515,6 +547,14 @@ self-hosted apps, adapted to n8n. Each one was tested on the live server.
   commit. `obsidian-mcp` is installed at build time instead of with `npx -y obsidian-mcp@2` on every
   start, so a start needs no npm access, and a new release can't silently rename the tools the workflow
   filters on. Renovate (`renovate.json`) opens PRs for new versions.
+
+**SearXNG 2026.12.6 (2026-12-07).** Upstream disabled Brave web search on 2026-11-20 (cloaked result
+URLs), so Brave stays off and Yahoo is no longer one of several general engines. Checked from this server
+with `&engines=<name>`: Yahoo, DuckDuckGo (clean in a burst of 8 queries, after the CAPTCHAs of 2026-11) and
+Mojeek returned results; Startpage returned a parsing error; Wikipedia returned results for article-like
+queries. The engine set is Yahoo plus the upstream defaults DuckDuckGo and Wikipedia, with Bing and Wikidata
+off. Mojeek is left off because upstream marks it inactive (a proof-of-work CAPTCHA). `general.contact_url`
+(`SEARXNG_CONTACT_URL`) is required from this version on.
 
 Gotchas found while building this:
 

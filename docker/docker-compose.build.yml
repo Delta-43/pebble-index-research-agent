@@ -1,0 +1,14 @@
+# Optional override: build mcp-obsidian and mcp-searxng from the Dockerfiles in this repo instead of
+# using the images published to GHCR by .github/workflows/docker-publish.yml. Use it for a fork, or to
+# test a Dockerfile change before it is merged:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# Without this file, docker-compose.yml only pulls the published images (`pull_policy: always`).
+services:
+  mcp-obsidian:
+    build: ./mcp-obsidian
+    pull_policy: build
+  mcp-searxng:
+    build: ./mcp-searxng
+    pull_policy: build

@@ -21,15 +21,27 @@ server:
   # `sed -i "s/ultrasecretkey/$(openssl rand -hex 32)/" docker/searxng/settings.yml`
   secret_key: "ultrasecretkey"
 
-# Engine overrides (tested 2026-11-07 with real agent queries; see docs/TROUBLESHOOTING.md):
-# - DuckDuckGo: CAPTCHA on every query from this server. Qwant: CAPTCHA. Google (not CSE): access denied.
-# - Bing: returns the same off-topic results for different queries (for example "Octopus Energy" for
-#   every octopus question), which is worse than no results because the agent trusts them.
+# Contact for Wikimedia's user-agent policy. SearXNG 2026.11.12 and later needs it: Wikipedia, Wikidata and
+# OpenStreetMap don't load without one. docker-compose.yml sets it from SEARXNG_CONTACT_URL (docker/.env),
+# so nothing is needed here. To set it in this file instead, add:
+# general:
+#   contact_url: "mailto:you@example.com"
+
+# Engine overrides (checked 2026-12-07 against SearXNG 2026.12.6 with real queries and `&engines=<name>`;
+# see docs/TROUBLESHOOTING.md). Anything not listed keeps the upstream default.
+# - Yahoo: relevant results, but upstream ships it disabled, so it is enabled here.
+# - DuckDuckGo: upstream default (enabled), so it is not listed. It showed a CAPTCHA on every query from
+#   this server in 2026-11, but gave clean results in a 2026-12-07 burst test. If the CAPTCHAs return,
+#   SearXNG suspends the engine by itself; to switch it off, add `- name: duckduckgo` with `disabled: true`.
+# - Wikipedia: upstream default (enabled). Needs the contact above.
+# - Brave: upstream disabled brave-web on 2026-11-20 (its results carry cloaked /go/v1/ links without a host),
+#   so it stays at the default (off). Don't re-enable it.
+# - Bing: returns the same off-topic results for different queries (for example "Octopus Energy" for every
+#   octopus question), which is worse than no results because the agent trusts them.
 # - Wikidata: 3-second timeouts and only infobox text.
-# - Yahoo: relevant results, enabled to back up Google CSE and Brave (Brave rate-limits bursts).
+# - Not enabled: Mojeek (upstream marks it inactive because of a proof-of-work CAPTCHA, although it answered
+#   in the test) and Startpage (returned a parsing error).
 engines:
-  - name: duckduckgo
-    disabled: true
   - name: bing
     disabled: true
   - name: wikidata
