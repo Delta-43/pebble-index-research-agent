@@ -36,4 +36,8 @@ ENV VAULT_MOUNT=/vault
 # needs to read a note obsidian-mcp created. See docs/TROUBLESHOOTING.md. Since this container already
 # runs as root — the same owner as obsidian-mcp's writes — watch the vault and loosen every new file to
 # 644 the instant it lands, rather than patching the upstream library.
-ENTRYPOINT ["/bin/sh", "-c", "(inotifywait -m -r -e create,moved_to,close_write --format '%w%f' \"$VAULT_MOUNT\" 2>/dev/null | while IFS= read -r f; do [ -f \"$f\" ] && chmod 644 \"$f\" 2>/dev/null; done &) ; exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --pass-environment -- obsidian-mcp serve --vault \"$VAULT_NAME=$VAULT_MOUNT\""]
+# mcp-proxy 0.13.3+ rejects requests whose Host header is not allowed (421 Misdirected Request).
+# n8n calls this container as `mcp-obsidian:$MCP_PORT`; the healthcheck uses localhost. If you rename the
+# service, set MCP_ALLOWED_HOST to the new name. Without this, the healthcheck still passes while
+# every n8n tool call fails.
+ENTRYPOINT ["/bin/sh", "-c", "(inotifywait -m -r -e create,moved_to,close_write --format '%w%f' \"$VAULT_MOUNT\" 2>/dev/null | while IFS= read -r f; do [ -f \"$f\" ] && chmod 644 \"$f\" 2>/dev/null; done &) ; exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --allowed-host \"${MCP_ALLOWED_HOST:-mcp-obsidian}:$MCP_PORT\" --allowed-host \"localhost:$MCP_PORT\" --pass-environment -- obsidian-mcp serve --vault \"$VAULT_NAME=$VAULT_MOUNT\""]

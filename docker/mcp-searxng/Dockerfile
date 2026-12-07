@@ -24,4 +24,8 @@ RUN pip install --no-cache-dir "mcp==${MCP_VERSION}" "mcp-proxy==${MCP_PROXY_VER
 # one in this project's own docker-compose.yml.
 ENV MCP_PORT=8802
 
-ENTRYPOINT ["/bin/sh", "-c", "exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --pass-environment -- mcp-searxng"]
+# mcp-proxy 0.13.3+ rejects requests whose Host header is not allowed (421 Misdirected Request).
+# n8n calls this container as `mcp-searxng:$MCP_PORT`; the healthcheck uses localhost. If you rename the
+# service, set MCP_ALLOWED_HOST to the new name. Without this, the healthcheck still passes while
+# every n8n tool call fails.
+ENTRYPOINT ["/bin/sh", "-c", "exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --allowed-host \"${MCP_ALLOWED_HOST:-mcp-searxng}:$MCP_PORT\" --allowed-host \"localhost:$MCP_PORT\" --pass-environment -- mcp-searxng"]
