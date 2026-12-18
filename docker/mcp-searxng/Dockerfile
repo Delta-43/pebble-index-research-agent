@@ -13,7 +13,7 @@ RUN apt-get update \
 # renovate: datasource=pypi depName=mcp
 ARG MCP_VERSION=1.30.0
 # renovate: datasource=pypi depName=mcp-proxy
-ARG MCP_PROXY_VERSION=0.12.0
+ARG MCP_PROXY_VERSION=0.15.2
 # renovate: datasource=git-refs depName=https://github.com/SecretiveShell/MCP-searxng currentValue=master
 ARG MCP_SEARXNG_COMMIT=7aba5ed80656818132ebaff35bde50c9c6d757be
 RUN pip install --no-cache-dir "mcp==${MCP_VERSION}" "mcp-proxy==${MCP_PROXY_VERSION}" \
@@ -24,4 +24,8 @@ RUN pip install --no-cache-dir "mcp==${MCP_VERSION}" "mcp-proxy==${MCP_PROXY_VER
 # one in this project's own docker-compose.yml.
 ENV MCP_PORT=8802
 
-ENTRYPOINT ["/bin/sh", "-c", "exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --pass-environment -- mcp-searxng"]
+# mcp-proxy 0.13.3+ rejects requests whose Host header is not allowed (421 Misdirected Request).
+# n8n calls this container as `mcp-searxng:$MCP_PORT`; the healthcheck uses localhost. If you rename the
+# service, set MCP_ALLOWED_HOST to the new name. Without this, the healthcheck still passes while
+# every n8n tool call fails.
+ENTRYPOINT ["/bin/sh", "-c", "exec mcp-proxy --host 0.0.0.0 --port \"$MCP_PORT\" --allowed-host \"${MCP_ALLOWED_HOST:-mcp-searxng}:$MCP_PORT\" --allowed-host \"localhost:$MCP_PORT\" --pass-environment -- mcp-searxng"]
