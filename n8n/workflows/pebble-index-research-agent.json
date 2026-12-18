@@ -88,11 +88,14 @@
     },
     {
       "parameters": {
-        "model": "openai/gpt-5-mini",
+        "model": "deepseek/deepseek-v4-flash-0731",
         "options": {
           "timeout": 120000,
           "maxRetries": 2,
-          "maxTokens": 8192
+          "maxTokens": 8192,
+          "providerRouting": {
+            "zdr": true
+          }
         }
       },
       "id": "dd74772c-168a-4d4a-af53-319e65dbf883",

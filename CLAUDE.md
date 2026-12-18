@@ -23,7 +23,8 @@ architecture from scratch, it's already been researched and decided (see "Key de
 **The full pipeline is working and validated against a real ring recording on the real server**
 (`home_server`, hostname `delta-server`): the full `docker/docker-compose.yml` stack (`livesync-cli`,
 `searxng`, `mcp-obsidian`, `mcp-searxng`) is deployed, and the n8n workflow
-(`n8n/workflows/pebble-index-research-agent.json`, model backend on **OpenRouter** per user preference)
+(`n8n/workflows/pebble-index-research-agent.json`, model backend on **OpenRouter** per user preference;
+the live model is `deepseek/deepseek-v4-flash-0731` with zero-data-retention provider routing, since 2026-12-06)
 is imported, activated, and confirmed working end-to-end with a real recorded note — trigger fired,
 agent researched and wrote a correctly-tagged note with a backlink, `livesync-cli` pushed it to MinIO
 (confirmed by checking the bucket directly, not the daemon's — misleadingly silent — console logs).
@@ -91,11 +92,18 @@ Healthchecks.io (project "Pebble Automation"; checks `pebble-research`, `pebble-
 `pebble-host`). Ping URLs live in the live n8n workflows and in `docker/.env` (`HEALTHCHECKS_HOST_PING_URL`),
 and the project API key is `HEALTHCHECKS_API_KEY` in `docker/.env`. None of these are in git.
 `Pebble Research → Alerts` is the error workflow; `Pebble Research → Watchdog` runs every 6 hours;
-`scripts/pipeline-healthcheck.sh` runs from host cron every 15 minutes. Images and packages are pinned; Renovate opens update PRs. The n8n, MinIO and cloudflared
+`scripts/pipeline-healthcheck.sh` runs from host cron every 15 minutes. Images and packages are pinned (SearXNG and the Dockerfile base images by digest too);
+Renovate opens update PRs every Monday morning. PRs get no CI (the only workflow publishes images on
+pushes to `main`), so build and smoke-test a Renovate PR yourself before merging it, and check for
+conflicts with the other open ones (several touch the same `FROM` or `image:` line). The n8n, MinIO and cloudflared
 compose files outside this repo (`~/.docker_configs/`) were pinned by hand with `.bak.<timestamp>`
 backups. SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`.
 
-**Stack update (2026-12-07, deployed 2026-12-18)**: SearXNG 2026.12.16, `livesync-cli` 1.0.56-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, and DuckDuckGo still gives CAPTCHAs, so the engine set is Yahoo, Google CSE and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`. Details in
+**Stack update (2026-12-07, deployed 2026-12-18)**: SearXNG 2026.12.16, `livesync-cli` 1.0.56-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, and DuckDuckGo still gives CAPTCHAs, so the engine set is Yahoo, Google CSE and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`.
+Deployed 2026-12-18: the fetch processed 158 files (0 failed), the vault came out identical to the
+backup, and a test note uploaded and deleted within 5 s each. Pre-upgrade backups of the vault mirror and
+the bucket are in `/data/vault-mirror-backups/2026-12-18/` (`/data/backups` is root-only), and the old
+images are tagged `rollback/*:pre-20261218` and `rollback/livesync-cli:1.0.44`. Details in
 `docs/TROUBLESHOOTING.md`.
 
 Track work via the project's todo list (ask the user for the current SQL-backed todo state, or check
@@ -117,7 +125,9 @@ for a synced task list if one has been added to this repo). As of this writing, 
    vault-specific values, `docs/SETUP.md` rewritten as a linear guide)
 9. `publish-github` — ✅ done (repo public: `Delta-43/pebble-index-research-agent`)
 10. `manual-watch-inbox-trigger` — ✅ done: added, tested end-to-end on the live server, and documented
-    (see above) — **next up**: land this change via a feature branch + PR per usual convention
+    (see above), landed in #8
+11. `reliability` — ✅ done: alerts, sweep, lock and pinning (#12, #14), then the 2026-12 stack update
+    (#15, #16, #17, #19). No phase is open; Renovate PRs are the routine work.
 
 ## Environment / access notes
 
