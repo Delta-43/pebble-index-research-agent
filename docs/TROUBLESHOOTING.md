@@ -141,11 +141,11 @@ and a fresh install did not help, which is how we ruled out the passphrase.
   (`headless-vault-headless-app`) and keeps the old local database files.
 - `fetch` rewrites `livesync-settings.json` as `root`, mode `0600`. If host tools need to read it,
   `chown` it back to your user (keep `0600`, as it holds the S3 keys).
-- `docker-compose.yml` pins the CLI build to a `-cli` tag (`1.0.44-cli` at the time; now `1.0.54-cli`) instead of building from the
+- `docker-compose.yml` pins the CLI build to a `-cli` tag (`1.0.44-cli` at the time; now `1.0.56-cli`) instead of building from the
   plugin repository's `main` branch. Keep the CLI and the plugins on the same version or close to it,
   and upgrade on purpose.
 
-### `livesync-cli` 1.0.54 (2026-12): one-time reconstruction, new chunker, new ignore syntax
+### `livesync-cli` 1.0.54 and later (2026-12): one-time reconstruction, new chunker, new ignore syntax
 
 The Self-hosted LiveSync plugin on all three devices was updated first; the CLI follows the plugin.
 
@@ -174,6 +174,12 @@ The Self-hosted LiveSync plugin on all three devices was updated first; the CLI 
   no ignore file, and this deployment has `useIgnoreFiles: false`, so nothing changes here. If you turn it
   on, a pattern like `.obsidian/{workspace,workspace-mobile}.json` no longer works: write one line per file.
   `syncInternalFilesIgnorePatterns` and `syncIgnoreRegEx` are separate regex settings and are unaffected.
+- **1.0.55 and 1.0.56 (deployed 2026-12-18)** fix Object Storage sync: an interrupted upload no longer
+  skips the rest of its batch, and a change is no longer missed because a newer upload arrived first (each
+  sync looks back one hour). If a change from before the upgrade is still missing, `journal-rescan send`
+  on the device that made it, or `journal-rescan receive` on the device that lacks it, checks again
+  without a reset. `fetch-fast --force --delete-remote-deleted` streams from CouchDB, so it does not apply
+  to S3 Journal Sync; a file deleted on another device can stay in the vault after `fetch --force`.
 - **1.0.47 needs Node 22.22 or newer** (the upstream Dockerfile brings its own) and 1.0.49 refuses plaintext
   CouchDB content by default. This setup uses S3 Journal Sync with E2EE, so neither applies.
 
@@ -548,12 +554,13 @@ self-hosted apps, adapted to n8n. Each one was tested on the live server.
   start, so a start needs no npm access, and a new release can't silently rename the tools the workflow
   filters on. Renovate (`renovate.json`) opens PRs for new versions.
 
-**SearXNG 2026.12.6 (2026-12-07).** Upstream disabled Brave web search on 2026-11-20 (cloaked result
+**SearXNG 2026.12.6 (2026-12-07), then 2026.12.16 (2026-12-18).** Upstream disabled Brave web search on 2026-11-20 (cloaked result
 URLs), so Brave stays off and Yahoo is no longer one of several general engines. Checked from this server
 with `&engines=<name>`: Yahoo, DuckDuckGo (clean in a burst of 8 queries, after the CAPTCHAs of 2026-11) and
 Mojeek returned results; Startpage returned a parsing error; Wikipedia returned results for article-like
-queries. The engine set is Yahoo plus the upstream defaults DuckDuckGo and Wikipedia, with Bing and Wikidata
-off. Mojeek is left off because upstream marks it inactive (a proof-of-work CAPTCHA). `general.contact_url`
+queries. On 2026-12-18, with 2026.12.16, DuckDuckGo was back to a CAPTCHA on every query, so it is disabled
+again. The engine set is Yahoo, Google CSE and the upstream default Wikipedia, with DuckDuckGo, Bing and
+Wikidata off. Mojeek is left off because upstream marks it inactive (a proof-of-work CAPTCHA). `general.contact_url`
 (`SEARXNG_CONTACT_URL`) is required from this version on.
 
 Gotchas found while building this:

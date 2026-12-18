@@ -36,13 +36,13 @@ services:
   # `mkdir -p "$VAULT_MIRROR_PATH/.obsidian"`.
   #
   # UPGRADING FROM A 1.0.44 OR OLDER STATE DIRECTORY: do not just run `docker compose up -d`. CLI 1.0.54
-  # refuses to start the daemon on legacy state (`[Legacy state] ... database and Vault owner is
+  # and later refuse to start the daemon on legacy state (`[Legacy state] ... database and Vault owner is
   # unknown`) and the container would restart in a loop. It needs one deliberate `fetch --force
-  # --write-settings` first, after a backup. Steps: docs/TROUBLESHOOTING.md, "livesync-cli 1.0.54".
+  # --write-settings` first, after a backup. Steps: docs/TROUBLESHOOTING.md, "livesync-cli 1.0.54 and later".
   # Nothing here runs it automatically, on purpose: it replaces the local database.
   livesync-cli:
     build:
-      context: https://github.com/vrtmrz/obsidian-livesync.git#1.0.54-cli
+      context: https://github.com/vrtmrz/obsidian-livesync.git#1.0.56-cli
       dockerfile: src/apps/cli/Dockerfile
     container_name: livesync-cli
     restart: unless-stopped

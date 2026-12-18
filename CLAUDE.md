@@ -95,7 +95,7 @@ and the project API key is `HEALTHCHECKS_API_KEY` in `docker/.env`. None of thes
 compose files outside this repo (`~/.docker_configs/`) were pinned by hand with `.bak.<timestamp>`
 backups. SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`.
 
-**Stack update (2026-12-07)**: SearXNG 2026.12.6, `livesync-cli` 1.0.54-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, so the engine set is Yahoo, DuckDuckGo and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`. Details in
+**Stack update (2026-12-07, deployed 2026-12-18)**: SearXNG 2026.12.16, `livesync-cli` 1.0.56-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, and DuckDuckGo still gives CAPTCHAs, so the engine set is Yahoo, Google CSE and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`. Details in
 `docs/TROUBLESHOOTING.md`.
 
 Track work via the project's todo list (ask the user for the current SQL-backed todo state, or check
