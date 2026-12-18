@@ -166,6 +166,12 @@ The Self-hosted LiveSync plugin on all three devices was updated first; the CLI 
   remote can stay and appear as conflict branches next to the fetched content; compare the vault with the
   backup afterwards. `fetch` rewrites `livesync-settings.json` as `root` again (see above).
   This is deliberately a manual step: nothing in `docker-compose.yml` runs it, because it replaces a database.
+  **Done on this server on 2026-12-18 (1.0.44 to 1.0.56):** the image build took under a minute, the fetch
+  processed 158 files (149 completed, 9 skipped, 0 failed), and `diff -r` against the backup showed no
+  changes in the vault. The daemon came up with `LiveSync active`, and a test note's creation and deletion
+  each reached the bucket as a new journal within 5 seconds. `/data/backups` is root-only, so the backup
+  went to `/data/vault-mirror-backups/2026-12-18/` (a `cp -a` run inside a container, because part of the
+  vault mirror is owned by root).
 - **1.0.52 changed chunk splitting** (the V3 Rabin-Karp splitter). Chunks that the old splitter cut
   differently get new IDs, so the first sync after the upgrade can upload some notes' chunks again into the
   remote shared with the other devices. That's extra traffic, not a conflict. This deployment's settings

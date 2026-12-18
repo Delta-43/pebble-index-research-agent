@@ -78,8 +78,8 @@ ping() { # path suffix ("" or "/fail"), body
 if [ ${#problems[@]} -gt 0 ]; then
   message=$(printf '%s\n' "${problems[@]}")
   ping /fail "$message"
-  echo "$message"
+  printf '%s %s\n' "$(date -Is)" "$message"
   exit 1
 fi
 ping "" "All server checks pass."
-echo "OK"
+echo "$(date -Is) OK"
