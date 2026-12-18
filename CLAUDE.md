@@ -96,14 +96,19 @@ and the project API key is `HEALTHCHECKS_API_KEY` in `docker/.env`. None of thes
 Renovate opens update PRs every Monday morning. PRs get no CI (the only workflow publishes images on
 pushes to `main`), so build and smoke-test a Renovate PR yourself before merging it, and check for
 conflicts with the other open ones (several touch the same `FROM` or `image:` line). The n8n, MinIO and cloudflared
-compose files outside this repo (`~/.docker_configs/`) were pinned by hand with `.bak.<timestamp>`
-backups. SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`.
+compose files outside this repo (`~/.docker_configs/`) were pinned by hand on 2026-11-07, but on
+2026-12-06 n8n and cloudflared went back to `:latest` (n8n with `pull_policy: always`). They only update
+when recreated (`docker compose pull && docker compose up -d` in their folder), so check them during
+maintenance: on 2026-12-18 n8n went from 3.4.4 to 3.6.6 (forward-only database migrations, so keep a
+database backup, not an old image, as the way back) and cloudflared from 2026.12.0 to 2026.12.2. MinIO
+stays pinned to `RELEASE.2026-09-19T17-05-25Z`, still the newest stable AIStor release on 2026-12-18
+(the 11.0.x tags are edge builds). SearXNG: Bing disabled (off-topic results), Yahoo enabled, `default_lang: en`.
 
 **Stack update (2026-12-07, deployed 2026-12-18)**: SearXNG 2026.12.16, `livesync-cli` 1.0.56-cli, and `mcp-obsidian`/`mcp-searxng` now come only from the CI-published GHCR images (`pull_policy: always`; `docker/docker-compose.build.yml` is the opt-in local-build override). SearXNG needs `SEARXNG_CONTACT_URL` in `docker/.env`; Brave is off upstream, and DuckDuckGo still gives CAPTCHAs, so the engine set is Yahoo, Google CSE and Wikipedia. The CLI upgrade needs a one-time `fetch --force --write-settings` (daemon refuses legacy state): see `docs/TROUBLESHOOTING.md`.
 Deployed 2026-12-18: the fetch processed 158 files (0 failed), the vault came out identical to the
 backup, and a test note uploaded and deleted within 5 s each. Pre-upgrade backups of the vault mirror and
 the bucket are in `/data/vault-mirror-backups/2026-12-18/` (`/data/backups` is root-only), and the old
-images are tagged `rollback/*:pre-20261218` and `rollback/livesync-cli:1.0.44`. Details in
+images were removed after the checks passed (1.0.44 cannot read the new state anyway). Details in
 `docs/TROUBLESHOOTING.md`.
 
 Track work via the project's todo list (ask the user for the current SQL-backed todo state, or check
