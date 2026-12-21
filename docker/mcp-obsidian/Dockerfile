@@ -1,7 +1,7 @@
 # Bridges the stdio `obsidian-mcp` server (Node) to an SSE endpoint using the real
 # `sparfenyuk/mcp-proxy` (Python) — validated in spike-mcp-bridge. See docs/ARCHITECTURE.md and
 # docs/TROUBLESHOOTING.md for why this combines two runtimes and why `mcp` must be pinned below 2.0.
-FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-pip inotify-tools \
