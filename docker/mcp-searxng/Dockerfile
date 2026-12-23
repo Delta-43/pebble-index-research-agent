@@ -1,7 +1,7 @@
 # Bridges the stdio `mcp-searxng` server to an SSE endpoint using the real `sparfenyuk/mcp-proxy` —
 # validated in spike-mcp-bridge. See docs/ARCHITECTURE.md and docs/TROUBLESHOOTING.md for why
 # mcp-searxng is installed from git source rather than PyPI, and why `mcp` must be pinned below 2.0.
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
