@@ -59,6 +59,11 @@ Every research note gets a clear title, 2-5 topical tags, and two fixed tags app
 workflow creates — `#interests` and `#questions` — plus a `source` link back to the original voice note.
 Customizable (see [Reconfiguring things later](docs/SETUP.md#reconfiguring-things-later)).
 
+> [!IMPORTANT]
+> Pebble app 2.0.0 and later answers general questions itself and doesn't save them as notes. To research a
+> question, use **double click & hold**, which sends it straight to n8n. See [Phase 8 — Research on double
+> click & hold](docs/SETUP.md#phase-8--research-on-double-click--hold-pebble-app-200-and-later).
+
 > [!TIP]
 > There's a second, **manually-fired** trigger too: if you've also deployed
 > [`pebble-watch-obsidian-notes`](https://github.com/Delta-43/pebble-watch-obsidian-notes) ("Delta

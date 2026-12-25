@@ -414,6 +414,35 @@ GitHub app on your fork. `renovate.json` makes it open PRs on Monday mornings fo
 `docker/docker-compose.yml` and the pinned packages. Renovate only sees files in this repo, so pin
 your own n8n, MinIO and tunnel compose files by hand.
 
+## Phase 8 — Research on double click & hold (Pebble app 2.0.0 and later)
+
+Since app 2.0.0 (2026-11-17) the Index agent answers general questions itself with a short web search and
+saves no note, so those questions never reach `Index Inbox/`. This phase gives research its own gesture:
+**double click & hold** sends the transcript straight to n8n, and a normal hold keeps working as before.
+
+**Step 1 — import the workflow** `n8n/workflows/pebble-index-research-webhook.json`. Attach the Header
+Auth credential from Phase 6 (or a new one) to **Index Research Webhook**. If your inbox folder isn't
+`Index Inbox/`, change it in the **Build Note** node. Set the alerts workflow from Phase 7 as this
+workflow's error workflow, then publish. A webhook needs no n8n restart.
+
+**Step 2 — set up the gesture** in the Pebble app's Index settings. Set **Double click & hold** to
+**Webhook only**, then fill in its webhook:
+
+| Setting | Value |
+|---|---|
+| Webhook URL | `https://<your-n8n-host>/webhook/index-research-note` |
+| What to send | Transcription |
+| Send as JSON | On |
+| Header | your credential's header name and secret value |
+
+**Step 3 — test it.** **Send test event** should show `200 OK`; it saves no note on purpose. Then double
+click & hold and ask a question: the note appears in `Index Inbox/` and is researched like any other.
+
+The webhook replies only after the note is written, so the app retries if saving fails. File names come
+from the recording time (to the second), so a retry can't create a second note: `obsidian-mcp` refuses to
+overwrite a file. A retry of a note that was already saved therefore gets a `500` and raises an alert;
+check `Index Inbox/` before assuming the recording was lost.
+
 ## Reconfiguring things later
 
 Everything below is a one-off edit + restart, not a redeployment — you don't need to repeat Phases 0-5.

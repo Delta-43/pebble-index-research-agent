@@ -100,6 +100,17 @@ same downstream `Research Agent`, tools, and note-writing logic as the Index Inb
 "Workflow logic" below for how the two branches converge. `docs/SETUP.md` Phase 6 covers setup, including
 one real permission gotcha the two projects sharing a vault mirror can hit — see `docs/TROUBLESHOOTING.md`.
 
+**Direct webhook from the ring** (`Pebble Index → Research Webhook`, added 2026-12-25). Pebble app 2.0.0
+sorts every Index agent recording into note, tool question, search question or other
+(`RecordingIntentClassifier.kt` in `coredevices/mobileapp`). A search question gets a short answer in the
+app and no note, so it never reached `Index Inbox/`. The fix is a separate gesture: double click & hold is
+set to "Webhook only" and posts the transcript to a small separate workflow, which writes it to
+`Index Inbox/`. The file trigger and sweep above then handle it unchanged. Two other options were rejected:
+- *Webhook on the normal hold, plus a model that filters out reminders*: sends every reminder and message to
+  n8n, adds a model call, and can duplicate the plain notes the app still saves itself.
+- *An n8n MCP server added to the Index agent*: the app's classifier can still pick web search, and the
+  question is then missed silently.
+
 ## Agent & tools
 
 The n8n workflow's **AI Agent** node (backed by [OpenRouter](https://openrouter.ai/) — one API key, any
