@@ -111,6 +111,14 @@ the bucket are in `/data/vault-mirror-backups/2026-12-18/` (`/data/backups` is r
 images were removed after the checks passed (1.0.44 cannot read the new state anyway). Details in
 `docs/TROUBLESHOOTING.md`.
 
+**Research webhook for the ring (2026-12-25)**: Pebble app 2.0.0 (2026-11-17) answers general questions
+itself and saves no note, so questions stopped reaching `Index Inbox/`. The user chose a separate gesture:
+double click & hold → "Webhook only" → `Pebble Index → Research Webhook` (id `tB9losTtBUIgxQGQ`, path
+`/webhook/index-research-note`, same Header Auth credential as the manual triggers), which writes the
+transcript to `Index Inbox/`; the main workflow is unchanged. Tested through the public URL: 403 without the
+token, 200 without a note for test events, and a real question researched in 29 s. Setup is in
+`docs/SETUP.md` Phase 8, rejected options in `docs/ARCHITECTURE.md`.
+
 Track work via the project's todo list (ask the user for the current SQL-backed todo state, or check
 for a synced task list if one has been added to this repo). As of this writing, the phase order is:
 
